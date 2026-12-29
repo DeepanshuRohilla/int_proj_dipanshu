@@ -1,19 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:int_proj/app/routes/app_routes.dart';
 import 'package:int_proj/controllers/chat_controller.dart';
 import 'package:int_proj/main.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  setUp(Get.reset);
+  setUp(() async {
+    Get.reset();
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    Get.put<SharedPreferences>(prefs, permanent: true);
+  });
+
   tearDown(Get.reset);
 
   testWidgets('Shows login screen and validates empty fields', (tester) async {
-    await tester.pumpWidget(const SlackLiteApp());
+    await tester.pumpWidget(const SlackLiteApp(initialRoute: AppRoutes.auth));
     await tester.pumpAndSettle();
 
     expect(find.text('SlackLite'), findsOneWidget);
     expect(find.text('Sign In'), findsOneWidget);
+    expect(find.text('Fill Demo Credentials'), findsNothing);
 
     await tester.tap(find.text('Sign In'));
     await tester.pumpAndSettle();
@@ -22,18 +31,20 @@ void main() {
     expect(find.text('Password is required'), findsOneWidget);
   });
 
-  testWidgets('Logs in, clears unread count on channel switch, and sends message',
+  testWidgets('Logs in with demo credentials, clears unread count, and sends message',
       (tester) async {
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(const SlackLiteApp());
+    await tester.pumpWidget(const SlackLiteApp(initialRoute: AppRoutes.auth));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Fill Demo Credentials'));
-    await tester.pumpAndSettle();
-
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'testuser@gmail.com',
+    );
+    await tester.enterText(find.byType(TextFormField).at(1), '123456');
     await tester.tap(find.text('Sign In'));
     await tester.pumpAndSettle();
 

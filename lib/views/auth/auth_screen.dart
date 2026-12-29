@@ -31,32 +31,24 @@ class _AuthScreenState extends State<AuthScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final isValid = _formKey.currentState?.validate() ?? false;
     if (!isValid) return;
 
     FocusScope.of(context).unfocus();
 
     if (_auth.isLoginMode.value) {
-      _auth.login(
+      await _auth.login(
         identifier: _emailController.text,
         password: _passwordController.text,
       );
     } else {
-      _auth.signup(
+      await _auth.signup(
         name: _nameController.text,
         email: _emailController.text,
         password: _passwordController.text,
       );
     }
-  }
-
-  void _fillDemoCredentials() {
-    _auth.isLoginMode.value = true;
-    _auth.errorMessage.value = '';
-    _emailController.text = 'alex.rivera@acme.dev';
-    _passwordController.text = 'password123';
-    _formKey.currentState?.validate();
   }
 
   @override
@@ -134,8 +126,8 @@ class _AuthScreenState extends State<AuthScreen> {
                           const SizedBox(height: 6),
                           Text(
                             isLogin
-                                ? 'Use any valid email/username & 6+ char password.'
-                                : 'Stored in memory for simulated authentication.',
+                                ? 'Demo: testuser@gmail.com / 123456'
+                                : 'New accounts are kept in memory for this session.',
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               fontSize: 13,
@@ -236,20 +228,6 @@ class _AuthScreenState extends State<AuthScreen> {
                             onPressed: _submit,
                             child: Text(isLogin ? 'Sign In' : 'Create Account'),
                           ),
-                          if (isLogin) ...[
-                            const SizedBox(height: 10),
-                            OutlinedButton.icon(
-                              onPressed: _fillDemoCredentials,
-                              icon: const Icon(Icons.flash_on_rounded, size: 18),
-                              label: const Text('Fill Demo Credentials'),
-                              style: OutlinedButton.styleFrom(
-                                minimumSize: const Size.fromHeight(44),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                              ),
-                            ),
-                          ],
                           const SizedBox(height: 18),
                           Wrap(
                             alignment: WrapAlignment.center,

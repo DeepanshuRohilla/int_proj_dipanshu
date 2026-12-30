@@ -5,9 +5,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app/routes/app_routes.dart';
 import '../data/models/user_model.dart';
+import '../data/seed/mock_data.dart';
+import 'chat_controller.dart';
 
-/// Manages simulated authentication with in-memory credentials.
-/// Only the currently logged-in user session is saved in SharedPreferences.
+/// Simple login/signup controller backed by an in-memory credentials list.
+/// Only the currently logged-in user session is persisted in SharedPreferences.
 class AuthController extends GetxController {
   static const String loggedInUserKey = 'logged_in_user';
 
@@ -15,21 +17,19 @@ class AuthController extends GetxController {
 
   AuthController(this._prefs);
 
-  // In-memory list of credentials, pre-seeded with one demo account.
-  final List<({String email, String password, UserModel user})> _credentials = [
-    (
-      email: 'testuser@gmail.com',
-      password: '123456',
-      user: const UserModel(
-        id: 'u_demo',
-        name: 'Test User',
-        email: 'testuser@gmail.com',
-        title: 'Workspace Member',
-        avatarColorValue: 0xFF1164A3,
-        status: UserStatus.online,
-      ),
-    ),
-  ];
+  /// In-memory list of accounts. Pre-filled with all users from [MockData.users]
+  /// (every built-in user uses password `'123456'`).
+  final RxList<({String email, String password, UserModel user})> credentials =
+      MockData.users
+          .map(
+            (user) => (
+              email: user.email,
+              password: MockData.demoPassword,
+              user: user,
+            ),
+          )
+          .toList()
+          .obs;
 
   final Rxn<UserModel> currentUser = Rxn<UserModel>();
   final RxBool isLoginMode = true.obs;
@@ -43,8 +43,6 @@ class AuthController extends GetxController {
     0xFFD97706,
     0xFFE01E5A,
   ];
-
-  bool get isAuthenticated => currentUser.value != null;
 
   @override
   void onInit() {
@@ -72,7 +70,7 @@ class AuthController extends GetxController {
     obscurePassword.value = !obscurePassword.value;
   }
 
-  /// Signs in against the in-memory [_credentials] list.
+  /// Signs in against the in-memory [credentials] list.
   Future<bool> login({
     required String identifier,
     required String password,
@@ -80,7 +78,7 @@ class AuthController extends GetxController {
     errorMessage.value = '';
     final normalized = identifier.trim().toLowerCase();
 
-    final match = _credentials.firstWhereOrNull(
+    final match = credentials.firstWhereOrNull(
       (c) => c.email.toLowerCase() == normalized,
     );
 
@@ -91,11 +89,12 @@ class AuthController extends GetxController {
 
     currentUser.value = match.user;
     await _saveSession(match.user);
+    _resetChatSelection();
     Get.offAllNamed(AppRoutes.home);
     return true;
   }
 
-  /// Adds a new user to the in-memory [_credentials] list and starts a session.
+  /// Adds a new user to [credentials] (in memory only) and signs them in.
   Future<bool> signup({
     required String name,
     required String email,
@@ -104,7 +103,7 @@ class AuthController extends GetxController {
     errorMessage.value = '';
     final normalizedEmail = email.trim().toLowerCase();
 
-    final exists = _credentials.any(
+    final exists = credentials.any(
       (c) => c.email.toLowerCase() == normalizedEmail,
     );
     if (exists) {
@@ -124,10 +123,11 @@ class AuthController extends GetxController {
     );
 
     // Saved only in memory (not in local storage).
-    _credentials.add((email: normalizedEmail, password: password, user: user));
+    credentials.add((email: normalizedEmail, password: password, user: user));
 
     currentUser.value = user;
     await _saveSession(user);
+    _resetChatSelection();
     Get.offAllNamed(AppRoutes.home);
     return true;
   }
@@ -138,5 +138,11 @@ class AuthController extends GetxController {
     errorMessage.value = '';
     await _prefs.remove(loggedInUserKey);
     Get.offAllNamed(AppRoutes.auth);
+  }
+
+  void _resetChatSelection() {
+    if (Get.isRegistered<ChatController>()) {
+      Get.find<ChatController>().selectDefaultChannel();
+    }
   }
 }

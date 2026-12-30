@@ -10,11 +10,9 @@ import 'auth_controller.dart';
 /// Indicates whether the user is currently viewing a channel or a DM thread.
 enum ConversationType { channel, dm }
 
-/// Manages channels, direct messages, unread counts, and search in memory via GetX.
+/// Manages channels, 2-way DMs, unread counts, and search in memory via GetX.
 class ChatController extends GetxController {
-  // In-memory reactive lists and maps initialized from seed data.
   final RxList<ChannelModel> channels = <ChannelModel>[].obs;
-  final RxList<UserModel> dmUsers = <UserModel>[].obs;
   final RxMap<String, List<MessageModel>> channelMessages =
       <String, List<MessageModel>>{}.obs;
   final RxMap<String, List<MessageModel>> dmMessages =
@@ -29,23 +27,18 @@ class ChatController extends GetxController {
   final RxBool isSearchOpen = false.obs;
   final RxString searchQuery = ''.obs;
 
-  // Scroll controller shared by the active message list
   final ScrollController scrollController = ScrollController();
+
+  AuthController get _auth => Get.find<AuthController>();
 
   @override
   void onInit() {
     super.onInit();
     channels.assignAll(MockData.channels);
-    dmUsers.assignAll(MockData.dmUsers);
     channelMessages.assignAll(MockData.buildChannelMessages());
     dmMessages.assignAll(MockData.buildDmMessages());
     dmUnreadCounts.assignAll(MockData.buildDmUnreadCounts());
-
-    if (channels.isNotEmpty) {
-      activeType.value = ConversationType.channel;
-      activeId.value = channels.first.id;
-      _markChannelAsRead(channels.first.id);
-    }
+    selectDefaultChannel();
   }
 
   @override
@@ -54,7 +47,21 @@ class ChatController extends GetxController {
     super.onClose();
   }
 
+  String _dmKey(String otherUserId) {
+    final myId = _auth.currentUser.value?.id ?? '';
+    return MockData.pairKey(myId, otherUserId);
+  }
+
   // --- Computed getters ---
+
+  /// Every registered user except the currently logged-in user.
+  List<UserModel> get dmUsers {
+    final myId = _auth.currentUser.value?.id;
+    return _auth.credentials
+        .map((c) => c.user)
+        .where((u) => u.id != myId)
+        .toList();
+  }
 
   bool get isChannelActive => activeType.value == ConversationType.channel;
 
@@ -71,16 +78,16 @@ class ChatController extends GetxController {
   List<MessageModel> get activeMessages {
     final source = isChannelActive
         ? channelMessages[activeId.value]
-        : dmMessages[activeId.value];
+        : dmMessages[_dmKey(activeId.value)];
     return source ?? const [];
   }
 
-  /// Total unread count across all channels and direct messages.
+  /// Total unread count across all channels and the current user's DMs.
   int get totalUnreadCount {
     final channelUnread =
         channels.fold<int>(0, (sum, c) => sum + c.unreadCount);
     final dmUnread =
-        dmUnreadCounts.values.fold<int>(0, (sum, count) => sum + count);
+        dmUsers.fold<int>(0, (sum, u) => sum + unreadCountForDm(u.id));
     return channelUnread + dmUnread;
   }
 
@@ -93,9 +100,15 @@ class ChatController extends GetxController {
         .length;
   }
 
-  int unreadCountForDm(String userId) => dmUnreadCounts[userId] ?? 0;
+  int unreadCountForDm(String userId) => dmUnreadCounts[_dmKey(userId)] ?? 0;
 
   // --- Selection & Unread Tracking ---
+
+  /// Selects the first channel (used on startup and when switching accounts).
+  void selectDefaultChannel() {
+    if (channels.isEmpty) return;
+    selectChannel(channels.first.id);
+  }
 
   /// Opens a channel, clears its unread count, and resets active search.
   void selectChannel(String channelId) {
@@ -106,7 +119,7 @@ class ChatController extends GetxController {
     scrollToBottom(animated: false);
   }
 
-  /// Opens a direct message thread, clears its unread count, and resets search.
+  /// Opens a 2-way DM thread, clears its unread count, and resets search.
   void selectDm(String userId) {
     activeType.value = ConversationType.dm;
     activeId.value = userId;
@@ -122,8 +135,9 @@ class ChatController extends GetxController {
   }
 
   void _markDmAsRead(String userId) {
-    if ((dmUnreadCounts[userId] ?? 0) == 0) return;
-    dmUnreadCounts[userId] = 0;
+    final key = _dmKey(userId);
+    if ((dmUnreadCounts[key] ?? 0) == 0) return;
+    dmUnreadCounts[key] = 0;
   }
 
   // --- Messaging ---
@@ -133,12 +147,13 @@ class ChatController extends GetxController {
     final text = rawText.trim();
     if (text.isEmpty || activeId.value.isEmpty) return;
 
-    final user = Get.find<AuthController>().currentUser.value;
+    final user = _auth.currentUser.value;
     if (user == null) return;
 
+    final key = isChannelActive ? activeId.value : _dmKey(activeId.value);
     final message = MessageModel(
       id: 'm_${DateTime.now().microsecondsSinceEpoch}',
-      conversationId: activeId.value,
+      conversationId: key,
       senderId: user.id,
       senderName: user.name,
       senderColorValue: user.avatarColorValue,
@@ -147,16 +162,14 @@ class ChatController extends GetxController {
     );
 
     if (isChannelActive) {
-      final list = List<MessageModel>.from(
-        channelMessages[activeId.value] ?? const [],
-      )..add(message);
-      channelMessages[activeId.value] = list;
+      final list = List<MessageModel>.from(channelMessages[key] ?? const [])
+        ..add(message);
+      channelMessages[key] = list;
       channelMessages.refresh();
     } else {
-      final list = List<MessageModel>.from(
-        dmMessages[activeId.value] ?? const [],
-      )..add(message);
-      dmMessages[activeId.value] = list;
+      final list = List<MessageModel>.from(dmMessages[key] ?? const [])
+        ..add(message);
+      dmMessages[key] = list;
       dmMessages.refresh();
     }
 
@@ -212,10 +225,9 @@ class ChatController extends GetxController {
 
   // --- Scrolling ---
 
-  /// Scrolls the message list to the latest message at the bottom.
   void scrollToBottom({bool animated = true}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!scrollController.hasClients) return;
+      if (scrollController.positions.length != 1) return;
       final target = scrollController.position.maxScrollExtent;
       if (animated) {
         scrollController.animateTo(

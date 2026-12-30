@@ -60,19 +60,10 @@ class _LoginFormState extends State<LoginForm> {
                 color: AppColors.textPrimary,
               ),
             ),
-            const SizedBox(height: 6),
-            const Text(
-              'Demo: testuser@gmail.com / 123456',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                color: AppColors.textSecondary,
-              ),
-            ),
             const SizedBox(height: 24),
             AuthTextField(
               label: 'Email',
-              hintText: 'testuser@gmail.com',
+              hintText: 'Enter email address',
               controller: _emailController,
               prefixIcon: Icons.mail_outline_rounded,
               keyboardType: TextInputType.emailAddress,
@@ -86,8 +77,9 @@ class _LoginFormState extends State<LoginForm> {
               prefixIcon: Icons.lock_outline_rounded,
               obscureText: obscure,
               textInputAction: TextInputAction.done,
-              validator: (value) =>
-                  (value == null || value.isEmpty) ? 'Password is required' : null,
+              validator: (value) => (value == null || value.isEmpty)
+                  ? 'Password is required'
+                  : null,
               onFieldSubmitted: (_) => _submit(),
               suffixIcon: IconButton(
                 tooltip: obscure ? 'Show password' : 'Hide password',
@@ -102,17 +94,14 @@ class _LoginFormState extends State<LoginForm> {
             ),
             AuthErrorBanner(message: _auth.errorMessage.value),
             const SizedBox(height: 22),
-            ElevatedButton(
-              onPressed: _submit,
-              child: const Text('Sign In'),
-            ),
+            ElevatedButton(onPressed: _submit, child: const Text('Sign In')),
             const SizedBox(height: 18),
             Wrap(
               alignment: WrapAlignment.center,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 const Text(
-                  'New to Acme Workspace?',
+                  'New to Immverse Workspace?',
                   style: TextStyle(
                     fontSize: 13,
                     color: AppColors.textSecondary,

@@ -31,57 +31,61 @@ void main() {
     expect(find.text('Password is required'), findsOneWidget);
   });
 
-  testWidgets('Logs in with demo credentials, clears unread count, and sends message',
-      (tester) async {
-    tester.view.physicalSize = const Size(1280, 800);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
+  testWidgets(
+    'Logs in with demo credentials, clears unread count, and sends message',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(const SlackLiteApp(initialRoute: AppRoutes.auth));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(const SlackLiteApp(initialRoute: AppRoutes.auth));
+      await tester.pumpAndSettle();
 
-    await tester.enterText(
-      find.byType(TextFormField).at(0),
-      'testuser@gmail.com',
-    );
-    await tester.enterText(find.byType(TextFormField).at(1), '123456');
-    await tester.tap(find.text('Sign In'));
-    await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byType(TextFormField).at(0),
+        'testuser@gmail.com',
+      );
+      await tester.enterText(find.byType(TextFormField).at(1), '123456');
+      await tester.tap(find.text('Sign In'));
+      await tester.pumpAndSettle();
 
-    // Workspace shell renders with channels and DMs
-    expect(find.text('Acme Workspace'), findsOneWidget);
-    expect(find.text('engineering'), findsOneWidget);
+      // Workspace shell renders with channels and DMs
+      expect(find.text('Immverse Workspace'), findsOneWidget);
+      expect(find.text('engineering'), findsOneWidget);
 
-    final chat = Get.find<ChatController>();
-    final engBefore =
-        chat.channels.firstWhere((c) => c.id == 'c_engineering').unreadCount;
-    expect(engBefore, greaterThan(0));
+      final chat = Get.find<ChatController>();
+      final engBefore = chat.channels
+          .firstWhere((c) => c.id == 'c_engineering')
+          .unreadCount;
+      expect(engBefore, greaterThan(0));
 
-    // Switch to #engineering and confirm unread badge clears in real time
-    await tester.tap(find.text('engineering'));
-    await tester.pumpAndSettle();
+      // Switch to #engineering and confirm unread badge clears in real time
+      await tester.tap(find.text('engineering'));
+      await tester.pumpAndSettle();
 
-    final engAfter =
-        chat.channels.firstWhere((c) => c.id == 'c_engineering').unreadCount;
-    expect(engAfter, 0);
+      final engAfter = chat.channels
+          .firstWhere((c) => c.id == 'c_engineering')
+          .unreadCount;
+      expect(engAfter, 0);
 
-    // Send a new message
-    await tester.enterText(
-      find.byType(TextField).last,
-      'Hello from widget test!',
-    );
-    await tester.pump();
-    await tester.tap(find.byTooltip('Send message'));
-    await tester.pumpAndSettle();
+      // Send a new message
+      await tester.enterText(
+        find.byType(TextField).last,
+        'Hello from widget test!',
+      );
+      await tester.pump();
+      await tester.tap(find.byTooltip('Send message'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Hello from widget test!'), findsOneWidget);
+      expect(find.text('Hello from widget test!'), findsOneWidget);
 
-    // Bonus: search highlights and reports matching message count
-    await tester.tap(find.byTooltip('Search messages'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).first, 'widget test');
-    await tester.pumpAndSettle();
+      // Bonus: search highlights and reports matching message count
+      await tester.tap(find.byTooltip('Search messages'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'widget test');
+      await tester.pumpAndSettle();
 
-    expect(find.text('1 match'), findsOneWidget);
-  });
+      expect(find.text('1 match'), findsOneWidget);
+    },
+  );
 }

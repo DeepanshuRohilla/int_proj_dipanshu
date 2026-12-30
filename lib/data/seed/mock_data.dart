@@ -10,7 +10,7 @@ class MockData {
     UserModel(
       id: 'u_maya',
       name: 'Maya Patel',
-      email: 'maya.patel@acme.dev',
+      email: 'maya.patel@immverse.dev',
       title: 'Product Designer',
       avatarColorValue: 0xFF007A5A,
       status: UserStatus.online,
@@ -18,7 +18,7 @@ class MockData {
     UserModel(
       id: 'u_liam',
       name: 'Liam O\'Connor',
-      email: 'liam.oconnor@acme.dev',
+      email: 'liam.oconnor@immverse.dev',
       title: 'Mobile Engineer',
       avatarColorValue: 0xFF1164A3,
       status: UserStatus.online,
@@ -26,7 +26,7 @@ class MockData {
     UserModel(
       id: 'u_sofia',
       name: 'Sofia Chen',
-      email: 'sofia.chen@acme.dev',
+      email: 'sofia.chen@immverse.dev',
       title: 'Engineering Manager',
       avatarColorValue: 0xFF6B4FBB,
       status: UserStatus.away,
@@ -34,7 +34,7 @@ class MockData {
     UserModel(
       id: 'u_noah',
       name: 'Noah Brooks',
-      email: 'noah.brooks@acme.dev',
+      email: 'noah.brooks@immverse.dev',
       title: 'QA Lead',
       avatarColorValue: 0xFFD97706,
       status: UserStatus.offline,
@@ -77,8 +77,8 @@ class MockData {
 
   static Map<String, List<MessageModel>> buildChannelMessages() {
     final now = DateTime.now();
-    DateTime ago({int days = 0, int hours = 0, int minutes = 0}) => now
-        .subtract(Duration(days: days, hours: hours, minutes: minutes));
+    DateTime ago({int days = 0, int hours = 0, int minutes = 0}) =>
+        now.subtract(Duration(days: days, hours: hours, minutes: minutes));
 
     return {
       'c_general': [
@@ -88,8 +88,7 @@ class MockData {
           senderId: 'u_sofia',
           senderName: 'Sofia Chen',
           senderColorValue: 0xFF6B4FBB,
-          content:
-              'Good morning team! Welcome to Acme Workspace. Please check #engineering for this sprint\'s priorities.',
+          content: 'Good morning team! Welcome to Immverse Workspace. Please check #engineering for this sprint\'s priorities.',
           timestamp: ago(days: 1, hours: 3),
         ),
         MessageModel(
@@ -98,8 +97,7 @@ class MockData {
           senderId: 'u_maya',
           senderName: 'Maya Patel',
           senderColorValue: 0xFF007A5A,
-          content:
-              'Morning! Updated the SlackLite brand colors and icon spacing in Figma.',
+          content: 'Morning! Updated the SlackLite brand colors and icon spacing in Figma.',
           timestamp: ago(days: 1, hours: 2, minutes: 40),
         ),
         MessageModel(
@@ -108,8 +106,7 @@ class MockData {
           senderId: 'u_liam',
           senderName: 'Liam O\'Connor',
           senderColorValue: 0xFF1164A3,
-          content:
-              'Nice work Maya! We\'re demoing the Flutter chat UI build at 4 PM today.',
+          content: 'Nice work Maya! We\'re demoing the Flutter chat UI build at 4 PM today.',
           timestamp: ago(hours: 1, minutes: 20),
         ),
       ],
@@ -120,8 +117,7 @@ class MockData {
           senderId: 'u_liam',
           senderName: 'Liam O\'Connor',
           senderColorValue: 0xFF1164A3,
-          content:
-              'Migrated the app state to GetX controllers with clean bindings and separated services.',
+          content: 'Migrated the app state to GetX controllers with clean bindings and separated services.',
           timestamp: ago(hours: 4, minutes: 10),
         ),
         MessageModel(
@@ -130,8 +126,7 @@ class MockData {
           senderId: 'u_noah',
           senderName: 'Noah Brooks',
           senderColorValue: 0xFFD97706,
-          content:
-              'Tested unread badges on mobile and tablet widths—they clear immediately when opening a channel.',
+          content: 'Tested unread badges on mobile and tablet widths—they clear immediately when opening a channel.',
           timestamp: ago(hours: 2, minutes: 15),
         ),
         MessageModel(
@@ -140,8 +135,7 @@ class MockData {
           senderId: 'u_sofia',
           senderName: 'Sofia Chen',
           senderColorValue: 0xFF6B4FBB,
-          content:
-              'Can someone also verify message search highlighting for case-insensitive keywords?',
+          content: 'Can someone also verify message search highlighting for case-insensitive keywords?',
           timestamp: ago(minutes: 42),
         ),
         MessageModel(
@@ -150,8 +144,7 @@ class MockData {
           senderId: 'u_liam',
           senderName: 'Liam O\'Connor',
           senderColorValue: 0xFF1164A3,
-          content:
-              'Yep, `HighlightedText` handles case-insensitive keyword matching and displays the match count.',
+          content: 'Yep, `HighlightedText` handles case-insensitive keyword matching and displays the match count.',
           timestamp: ago(minutes: 18),
         ),
       ],
@@ -162,8 +155,7 @@ class MockData {
           senderId: 'u_maya',
           senderName: 'Maya Patel',
           senderColorValue: 0xFF007A5A,
-          content:
-              'Uploaded the responsive sidebar layout. On screens wider than 768px it stays pinned on the left.',
+          content: 'Uploaded the responsive sidebar layout. On screens wider than 768px it stays pinned on the left.',
           timestamp: ago(hours: 3, minutes: 5),
         ),
         MessageModel(
@@ -172,8 +164,7 @@ class MockData {
           senderId: 'u_sofia',
           senderName: 'Sofia Chen',
           senderColorValue: 0xFF6B4FBB,
-          content:
-              'Love the aubergine sidebar paired with the crisp white message canvas. Feels very familiar!',
+          content: 'Love the aubergine sidebar paired with the crisp white message canvas. Feels very familiar!',
           timestamp: ago(hours: 1, minutes: 50),
         ),
       ],
@@ -184,8 +175,7 @@ class MockData {
           senderId: 'u_noah',
           senderName: 'Noah Brooks',
           senderColorValue: 0xFFD97706,
-          content:
-              'QA sign-off checklist is green. Ready to build the release APK after the final code review.',
+          content: 'QA sign-off checklist is green. Ready to build the release APK after the final code review.',
           timestamp: ago(hours: 5),
         ),
       ],
@@ -214,8 +204,8 @@ class MockData {
 
   static Map<String, List<MessageModel>> buildDmMessages() {
     final now = DateTime.now();
-    DateTime ago({int days = 0, int hours = 0, int minutes = 0}) => now
-        .subtract(Duration(days: days, hours: hours, minutes: minutes));
+    DateTime ago({int days = 0, int hours = 0, int minutes = 0}) =>
+        now.subtract(Duration(days: days, hours: hours, minutes: minutes));
 
     return {
       'u_maya': [
@@ -225,8 +215,7 @@ class MockData {
           senderId: 'u_maya',
           senderName: 'Maya Patel',
           senderColorValue: 0xFF007A5A,
-          content:
-              'Hey! Let me know if the unread badge contrast looks good on dark aubergine.',
+          content: 'Hey! Let me know if the unread badge contrast looks good on dark aubergine.',
           timestamp: ago(hours: 2, minutes: 30),
         ),
       ],
@@ -237,8 +226,7 @@ class MockData {
           senderId: 'u_liam',
           senderName: 'Liam O\'Connor',
           senderColorValue: 0xFF1164A3,
-          content:
-              'Do we want local persistence via SharedPreferences for newly created channels too?',
+          content: 'Do we want local persistence via SharedPreferences for newly created channels too?',
           timestamp: ago(hours: 1, minutes: 5),
         ),
       ],
@@ -249,8 +237,7 @@ class MockData {
           senderId: 'u_sofia',
           senderName: 'Sofia Chen',
           senderColorValue: 0xFF6B4FBB,
-          content:
-              'Great progress this week! Ping me once you\'re ready for the walkthrough.',
+          content: 'Great progress this week! Ping me once you\'re ready for the walkthrough.',
           timestamp: ago(days: 1, hours: 1),
         ),
       ],
@@ -259,9 +246,9 @@ class MockData {
   }
 
   static Map<String, int> buildDmUnreadCounts() => {
-        'u_maya': 1,
-        'u_liam': 1,
-        'u_sofia': 0,
-        'u_noah': 0,
-      };
+    'u_maya': 1,
+    'u_liam': 1,
+    'u_sofia': 0,
+    'u_noah': 0,
+  };
 }

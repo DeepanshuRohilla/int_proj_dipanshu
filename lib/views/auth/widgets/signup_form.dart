@@ -66,10 +66,7 @@ class _SignupFormState extends State<SignupForm> {
             const Text(
               'New accounts are kept in memory for this session.',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                color: AppColors.textSecondary,
-              ),
+              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 24),
             AuthTextField(
@@ -82,7 +79,7 @@ class _SignupFormState extends State<SignupForm> {
             const SizedBox(height: 16),
             AuthTextField(
               label: 'Email',
-              hintText: 'alex@acme.dev',
+              hintText: 'alex@immverse.dev',
               controller: _emailController,
               prefixIcon: Icons.mail_outline_rounded,
               keyboardType: TextInputType.emailAddress,

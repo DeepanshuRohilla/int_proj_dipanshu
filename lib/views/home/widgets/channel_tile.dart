@@ -34,7 +34,7 @@ class ChannelTile extends StatelessWidget {
             child: Row(
               children: [
                 Icon(
-                  channel.isPrivate ? Icons.lock_outline : Icons.tag,
+                  Icons.tag,
                   size: 16,
                   color: isSelected || hasUnread
                       ? AppColors.sidebarTextBright

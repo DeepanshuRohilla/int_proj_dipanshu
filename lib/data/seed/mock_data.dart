@@ -65,7 +65,6 @@ class MockData {
       name: 'releases',
       description: 'Release checklists and APK deployment updates.',
       unreadCount: 1,
-      isPrivate: true,
     ),
     ChannelModel(
       id: 'c_random',

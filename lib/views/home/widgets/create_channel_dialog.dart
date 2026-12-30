@@ -5,7 +5,7 @@ import '../../../app/theme/app_theme.dart';
 import '../../../controllers/chat_controller.dart';
 import '../../../core/utils/validators.dart';
 
-/// Modal dialog allowing the user to create a new public or private channel.
+/// Modal dialog allowing the user to create a new channel.
 class CreateChannelDialog extends StatefulWidget {
   const CreateChannelDialog({super.key});
 
@@ -17,7 +17,6 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _descController = TextEditingController();
-  bool _isPrivate = false;
   String? _duplicateError;
 
   @override
@@ -35,7 +34,6 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
     final created = chat.createChannel(
       name: _nameController.text,
       description: _descController.text,
-      isPrivate: _isPrivate,
     );
 
     if (created) {
@@ -90,20 +88,6 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
                   labelText: 'Description (optional)',
                   hintText: 'What is this channel about?',
                 ),
-              ),
-              const SizedBox(height: 10),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text(
-                  'Make private',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                ),
-                subtitle: const Text(
-                  'Displays a lock icon beside the channel name.',
-                  style: TextStyle(fontSize: 12),
-                ),
-                value: _isPrivate,
-                onChanged: (v) => setState(() => _isPrivate = v),
               ),
             ],
           ),

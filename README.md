@@ -12,10 +12,10 @@ A clean, modern, Slack-inspired messaging frontend built with **Flutter** and **
    - Sign-out action in the workspace sidebar footer.
 
 2. **Channel List**
-   - Lists public and private workspace channels (`#general`, `#engineering`, `#design-reviews`, `#releases`, `#random`).
+   - Lists workspace channels (`#general`, `#engineering`, `#design-reviews`, `#releases`, `#random`).
    - Clearly highlights the currently active channel.
    - Displays real-time **unread message count** badges.
-   - Supports creating new public or private channels via a modal dialog.
+   - Supports creating new channels via a modal dialog.
 
 3. **Messages Screen**
    - Displays sender avatar, sender name, timestamp, day dividers (`Today`, `Yesterday`, etc.), and message content.

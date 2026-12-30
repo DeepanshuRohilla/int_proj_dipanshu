@@ -85,8 +85,8 @@ class ChatHeader extends StatelessWidget {
                 ),
               ),
             if (isChannel)
-              Icon(
-                channel?.isPrivate == true ? Icons.lock_outline : Icons.tag,
+              const Icon(
+                Icons.tag,
                 size: 20,
                 color: AppColors.textPrimary,
               )

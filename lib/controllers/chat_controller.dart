@@ -167,7 +167,6 @@ class ChatController extends GetxController {
   bool createChannel({
     required String name,
     String description = '',
-    bool isPrivate = false,
   }) {
     final slug = name
         .trim()
@@ -185,7 +184,6 @@ class ChatController extends GetxController {
           ? 'Discussion for #$slug'
           : description.trim(),
       unreadCount: 0,
-      isPrivate: isPrivate,
     );
 
     channels.add(channel);

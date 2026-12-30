@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:provider/provider.dart';
 
 import '../../../app/theme/app_theme.dart';
-import '../../../controllers/chat_controller.dart';
 import '../../../core/utils/validators.dart';
+import '../../../providers/chat_provider.dart';
 
 /// Modal dialog allowing the user to create a new channel.
 class CreateChannelDialog extends StatefulWidget {
@@ -30,7 +30,7 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
     setState(() => _duplicateError = null);
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    final chat = Get.find<ChatController>();
+    final chat = context.read<ChatProvider>();
     final created = chat.createChannel(
       name: _nameController.text,
       description: _descController.text,

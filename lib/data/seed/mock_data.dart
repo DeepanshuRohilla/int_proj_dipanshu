@@ -101,7 +101,7 @@ class MockData {
           senderId: 'u_liam',
           senderName: 'Liam O\'Connor',
           senderColorValue: 0xFF1164A3,
-          content: 'State management is wired up with GetX controllers.',
+          content: 'State management is wired up with Provider.',
           timestamp: now.subtract(const Duration(hours: 1, minutes: 10)),
         ),
         MessageModel(

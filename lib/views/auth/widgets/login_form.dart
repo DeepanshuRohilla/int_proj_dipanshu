@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:provider/provider.dart';
 
 import '../../../app/theme/app_theme.dart';
-import '../../../controllers/auth_controller.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/validators.dart';
+import '../../../providers/auth_provider.dart';
 import 'auth_error_banner.dart';
 import 'auth_text_field.dart';
 
-/// Login form widget (email-only, checks credentials against [AuthController]).
+/// Login form widget (email-only, checks credentials against [AuthProvider]).
 class LoginForm extends StatefulWidget {
   const LoginForm({super.key});
 
@@ -21,8 +21,6 @@ class _LoginFormState extends State<LoginForm> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
-  AuthController get _auth => Get.find<AuthController>();
-
   @override
   void dispose() {
     _emailController.dispose();
@@ -34,94 +32,95 @@ class _LoginFormState extends State<LoginForm> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
 
-    await _auth.login(
-      identifier: _emailController.text,
-      password: _passwordController.text,
-    );
+    await context.read<AuthProvider>().login(
+          email: _emailController.text,
+          password: _passwordController.text,
+        );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() {
-      final obscure = _auth.obscurePassword.value;
+    final auth = context.watch<AuthProvider>();
+    final obscure = auth.obscurePassword;
 
-      return Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Sign in to ${AppConstants.workspaceName}',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+    return Form(
+      key: _formKey,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Sign in to ${AppConstants.workspaceName}',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 24),
+          AuthTextField(
+            label: 'Email',
+            hintText: 'Enter email address',
+            controller: _emailController,
+            prefixIcon: Icons.mail_outline_rounded,
+            keyboardType: TextInputType.emailAddress,
+            validator: Validators.email,
+          ),
+          const SizedBox(height: 16),
+          AuthTextField(
+            label: 'Password',
+            hintText: 'Enter password',
+            controller: _passwordController,
+            prefixIcon: Icons.lock_outline_rounded,
+            obscureText: obscure,
+            textInputAction: TextInputAction.done,
+            validator: (value) =>
+                (value == null || value.isEmpty) ? 'Password is required' : null,
+            onFieldSubmitted: (_) => _submit(),
+            suffixIcon: IconButton(
+              tooltip: obscure ? 'Show password' : 'Hide password',
+              icon: Icon(
+                obscure
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+                size: 20,
               ),
+              onPressed: auth.togglePasswordVisibility,
             ),
-            const SizedBox(height: 24),
-            AuthTextField(
-              label: 'Email',
-              hintText: 'Enter email address',
-              controller: _emailController,
-              prefixIcon: Icons.mail_outline_rounded,
-              keyboardType: TextInputType.emailAddress,
-              validator: Validators.email,
-            ),
-            const SizedBox(height: 16),
-            AuthTextField(
-              label: 'Password',
-              hintText: 'Enter password',
-              controller: _passwordController,
-              prefixIcon: Icons.lock_outline_rounded,
-              obscureText: obscure,
-              textInputAction: TextInputAction.done,
-              validator: (value) => (value == null || value.isEmpty)
-                  ? 'Password is required'
-                  : null,
-              onFieldSubmitted: (_) => _submit(),
-              suffixIcon: IconButton(
-                tooltip: obscure ? 'Show password' : 'Hide password',
-                icon: Icon(
-                  obscure
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                  size: 20,
+          ),
+          AuthErrorBanner(message: auth.errorMessage),
+          const SizedBox(height: 22),
+          ElevatedButton(
+            onPressed: _submit,
+            child: const Text('Sign In'),
+          ),
+          const SizedBox(height: 18),
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Text(
+                'New to ${AppConstants.workspaceName}?',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: AppColors.textSecondary,
                 ),
-                onPressed: _auth.togglePasswordVisibility,
               ),
-            ),
-            AuthErrorBanner(message: _auth.errorMessage.value),
-            const SizedBox(height: 22),
-            ElevatedButton(onPressed: _submit, child: const Text('Sign In')),
-            const SizedBox(height: 18),
-            Wrap(
-              alignment: WrapAlignment.center,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                const Text(
-                  'New to Immverse Workspace?',
+              TextButton(
+                onPressed: auth.toggleAuthMode,
+                child: const Text(
+                  'Create account',
                   style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.activeChannel,
                   ),
                 ),
-                TextButton(
-                  onPressed: _auth.toggleAuthMode,
-                  child: const Text(
-                    'Create account',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.activeChannel,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      );
-    });
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:provider/provider.dart';
 
 import '../../../app/theme/app_theme.dart';
-import '../../../controllers/chat_controller.dart';
 import '../../../data/models/user_model.dart';
+import '../../../providers/chat_provider.dart';
 
 /// Top bar of the active chat pane displaying channel/DM details and search toggle.
 class ChatHeader extends StatelessWidget {
@@ -18,7 +18,21 @@ class ChatHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final chat = Get.find<ChatController>();
+    final chat = context.watch<ChatProvider>();
+    final isChannel = chat.isChannelActive;
+    final channel = chat.activeChannel;
+    final dmUser = chat.activeDmUser;
+    final totalUnread = chat.totalUnreadCount;
+
+    final title = isChannel
+        ? (channel?.name ?? 'channel')
+        : (dmUser?.name ?? 'Direct Message');
+
+    final subtitle = isChannel
+        ? (channel?.description ?? '')
+        : (dmUser != null
+            ? '${dmUser.title} • ${_statusLabel(dmUser.status)}'
+            : '');
 
     return Container(
       height: 58,
@@ -29,113 +43,96 @@ class ChatHeader extends StatelessWidget {
           bottom: BorderSide(color: AppColors.border),
         ),
       ),
-      child: Obx(() {
-        final isChannel = chat.isChannelActive;
-        final channel = chat.activeChannel;
-        final dmUser = chat.activeDmUser;
-        final totalUnread = chat.totalUnreadCount;
-
-        final title = isChannel
-            ? (channel?.name ?? 'channel')
-            : (dmUser?.name ?? 'Direct Message');
-
-        final subtitle = isChannel
-            ? (channel?.description ?? '')
-            : (dmUser != null
-                ? '${dmUser.title} • ${_statusLabel(dmUser.status)}'
-                : '');
-
-        return Row(
-          children: [
-            if (showMenuButton)
-              Padding(
-                padding: const EdgeInsets.only(right: 4),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    IconButton(
-                      tooltip: 'Open channels & DMs',
-                      icon: const Icon(Icons.menu_rounded),
-                      onPressed: onMenuPressed,
-                    ),
-                    if (totalUnread > 0)
-                      Positioned(
-                        right: 6,
-                        top: 6,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 5,
-                            vertical: 1,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.unreadBadge,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            totalUnread > 99 ? '99+' : '$totalUnread',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                            ),
+      child: Row(
+        children: [
+          if (showMenuButton)
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  IconButton(
+                    tooltip: 'Open channels & DMs',
+                    icon: const Icon(Icons.menu_rounded),
+                    onPressed: onMenuPressed,
+                  ),
+                  if (totalUnread > 0)
+                    Positioned(
+                      right: 6,
+                      top: 6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.unreadBadge,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          totalUnread > 99 ? '99+' : '$totalUnread',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                      ),
-                  ],
-                ),
-              ),
-            if (isChannel)
-              const Icon(
-                Icons.tag,
-                size: 20,
-                color: AppColors.textPrimary,
-              )
-            else if (dmUser != null)
-              _DmHeaderAvatar(user: dmUser),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  if (subtitle.isNotEmpty)
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
                       ),
                     ),
                 ],
               ),
             ),
-            IconButton(
-              tooltip: 'Search messages',
-              icon: Icon(
-                chat.isSearchOpen.value
-                    ? Icons.search_off_rounded
-                    : Icons.search_rounded,
-                color: chat.isSearchOpen.value
-                    ? AppColors.activeChannel
-                    : AppColors.textSecondary,
-              ),
-              onPressed: chat.toggleSearch,
+          if (isChannel)
+            const Icon(
+              Icons.tag,
+              size: 20,
+              color: AppColors.textPrimary,
+            )
+          else if (dmUser != null)
+            _DmHeaderAvatar(user: dmUser),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                if (subtitle.isNotEmpty)
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+              ],
             ),
-          ],
-        );
-      }),
+          ),
+          IconButton(
+            tooltip: 'Search messages',
+            icon: Icon(
+              chat.isSearchOpen
+                  ? Icons.search_off_rounded
+                  : Icons.search_rounded,
+              color: chat.isSearchOpen
+                  ? AppColors.activeChannel
+                  : AppColors.textSecondary,
+            ),
+            onPressed: chat.toggleSearch,
+          ),
+        ],
+      ),
     );
   }
 

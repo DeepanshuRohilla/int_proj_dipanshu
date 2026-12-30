@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:provider/provider.dart';
 
 import '../../app/theme/app_theme.dart';
-import '../../controllers/auth_controller.dart';
 import '../../core/constants/app_constants.dart';
+import '../../providers/auth_provider.dart';
 import 'widgets/login_form.dart';
 import 'widgets/signup_form.dart';
 
@@ -13,7 +13,7 @@ class AuthScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final auth = Get.find<AuthController>();
+    final isLoginMode = context.watch<AuthProvider>().isLoginMode;
 
     return Scaffold(
       backgroundColor: AppColors.surfaceSubtle,
@@ -38,11 +38,7 @@ class AuthScreen extends StatelessWidget {
                     children: [
                       const _BrandHeader(),
                       const SizedBox(height: 18),
-                      Obx(
-                        () => auth.isLoginMode.value
-                            ? const LoginForm()
-                            : const SignupForm(),
-                      ),
+                      isLoginMode ? const LoginForm() : const SignupForm(),
                     ],
                   ),
                 ),

@@ -1,54 +1,61 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../data/models/channel_model.dart';
 import '../data/models/message_model.dart';
 import '../data/models/user_model.dart';
 import '../data/seed/mock_data.dart';
-import 'auth_controller.dart';
+import 'auth_provider.dart';
 
 /// Indicates whether the user is currently viewing a channel or a DM thread.
 enum ConversationType { channel, dm }
 
-/// Manages channels, 2-way DMs, unread counts, and search in memory via GetX.
-class ChatController extends GetxController {
-  final RxList<ChannelModel> channels = <ChannelModel>[].obs;
-  final RxMap<String, List<MessageModel>> channelMessages =
-      <String, List<MessageModel>>{}.obs;
-  final RxMap<String, List<MessageModel>> dmMessages =
-      <String, List<MessageModel>>{}.obs;
-  final RxMap<String, int> dmUnreadCounts = <String, int>{}.obs;
+/// Manages channels, messages per channel, 2-way DMs, unread counts, and search.
+class ChatProvider extends ChangeNotifier {
+  final AuthProvider _auth;
+
+  // In-memory state
+  final List<ChannelModel> channels = List<ChannelModel>.from(MockData.channels);
+  final Map<String, List<MessageModel>> channelMessages =
+      MockData.buildChannelMessages();
+  final Map<String, List<MessageModel>> dmMessages = MockData.buildDmMessages();
+  final Map<String, int> dmUnreadCounts = MockData.buildDmUnreadCounts();
 
   // Active selection state
-  final Rx<ConversationType> activeType = ConversationType.channel.obs;
-  final RxString activeId = ''.obs;
+  ConversationType activeType = ConversationType.channel;
+  String activeId = '';
 
   // Bonus: message search state
-  final RxBool isSearchOpen = false.obs;
-  final RxString searchQuery = ''.obs;
+  bool isSearchOpen = false;
+  String searchQuery = '';
 
   final ScrollController scrollController = ScrollController();
 
-  AuthController get _auth => Get.find<AuthController>();
+  String? _lastUserId;
 
-  @override
-  void onInit() {
-    super.onInit();
-    channels.assignAll(MockData.channels);
-    channelMessages.assignAll(MockData.buildChannelMessages());
-    dmMessages.assignAll(MockData.buildDmMessages());
-    dmUnreadCounts.assignAll(MockData.buildDmUnreadCounts());
-    selectDefaultChannel();
+  ChatProvider(this._auth) {
+    _lastUserId = _auth.currentUser?.id;
+    _auth.addListener(_onAuthChanged);
+    selectDefaultChannel(notify: false);
   }
 
   @override
-  void onClose() {
+  void dispose() {
+    _auth.removeListener(_onAuthChanged);
     scrollController.dispose();
-    super.onClose();
+    super.dispose();
+  }
+
+  void _onAuthChanged() {
+    final currentId = _auth.currentUser?.id;
+    if (currentId != _lastUserId) {
+      _lastUserId = currentId;
+      selectDefaultChannel(notify: false);
+    }
+    notifyListeners();
   }
 
   String _dmKey(String otherUserId) {
-    final myId = _auth.currentUser.value?.id ?? '';
+    final myId = _auth.currentUser?.id ?? '';
     return MockData.pairKey(myId, otherUserId);
   }
 
@@ -56,29 +63,35 @@ class ChatController extends GetxController {
 
   /// Every registered user except the currently logged-in user.
   List<UserModel> get dmUsers {
-    final myId = _auth.currentUser.value?.id;
+    final myId = _auth.currentUser?.id;
     return _auth.credentials
         .map((c) => c.user)
         .where((u) => u.id != myId)
         .toList();
   }
 
-  bool get isChannelActive => activeType.value == ConversationType.channel;
+  bool get isChannelActive => activeType == ConversationType.channel;
 
   ChannelModel? get activeChannel {
     if (!isChannelActive) return null;
-    return channels.firstWhereOrNull((c) => c.id == activeId.value);
+    for (final channel in channels) {
+      if (channel.id == activeId) return channel;
+    }
+    return null;
   }
 
   UserModel? get activeDmUser {
     if (isChannelActive) return null;
-    return dmUsers.firstWhereOrNull((u) => u.id == activeId.value);
+    for (final user in dmUsers) {
+      if (user.id == activeId) return user;
+    }
+    return null;
   }
 
   List<MessageModel> get activeMessages {
     final source = isChannelActive
-        ? channelMessages[activeId.value]
-        : dmMessages[_dmKey(activeId.value)];
+        ? channelMessages[activeId]
+        : dmMessages[_dmKey(activeId)];
     return source ?? const [];
   }
 
@@ -93,7 +106,7 @@ class ChatController extends GetxController {
 
   /// Number of messages in the active conversation matching [searchQuery].
   int get matchingMessageCount {
-    final query = searchQuery.value.trim().toLowerCase();
+    final query = searchQuery.trim().toLowerCase();
     if (query.isEmpty) return 0;
     return activeMessages
         .where((m) => m.content.toLowerCase().contains(query))
@@ -105,26 +118,36 @@ class ChatController extends GetxController {
   // --- Selection & Unread Tracking ---
 
   /// Selects the first channel (used on startup and when switching accounts).
-  void selectDefaultChannel() {
+  void selectDefaultChannel({bool notify = true}) {
     if (channels.isEmpty) return;
-    selectChannel(channels.first.id);
+    activeType = ConversationType.channel;
+    activeId = channels.first.id;
+    searchQuery = '';
+    isSearchOpen = false;
+    _markChannelAsRead(channels.first.id);
+    if (notify) notifyListeners();
+    scrollToBottom(animated: false);
   }
 
   /// Opens a channel, clears its unread count, and resets active search.
   void selectChannel(String channelId) {
-    activeType.value = ConversationType.channel;
-    activeId.value = channelId;
-    clearSearch();
+    activeType = ConversationType.channel;
+    activeId = channelId;
+    searchQuery = '';
+    isSearchOpen = false;
     _markChannelAsRead(channelId);
+    notifyListeners();
     scrollToBottom(animated: false);
   }
 
   /// Opens a 2-way DM thread, clears its unread count, and resets search.
   void selectDm(String userId) {
-    activeType.value = ConversationType.dm;
-    activeId.value = userId;
-    clearSearch();
+    activeType = ConversationType.dm;
+    activeId = userId;
+    searchQuery = '';
+    isSearchOpen = false;
     _markDmAsRead(userId);
+    notifyListeners();
     scrollToBottom(animated: false);
   }
 
@@ -145,12 +168,12 @@ class ChatController extends GetxController {
   /// Appends a new message from the current user to the active in-memory thread.
   void sendMessage(String rawText) {
     final text = rawText.trim();
-    if (text.isEmpty || activeId.value.isEmpty) return;
+    if (text.isEmpty || activeId.isEmpty) return;
 
-    final user = _auth.currentUser.value;
+    final user = _auth.currentUser;
     if (user == null) return;
 
-    final key = isChannelActive ? activeId.value : _dmKey(activeId.value);
+    final key = isChannelActive ? activeId : _dmKey(activeId);
     final message = MessageModel(
       id: 'm_${DateTime.now().microsecondsSinceEpoch}',
       conversationId: key,
@@ -162,17 +185,12 @@ class ChatController extends GetxController {
     );
 
     if (isChannelActive) {
-      final list = List<MessageModel>.from(channelMessages[key] ?? const [])
-        ..add(message);
-      channelMessages[key] = list;
-      channelMessages.refresh();
+      channelMessages.putIfAbsent(key, () => []).add(message);
     } else {
-      final list = List<MessageModel>.from(dmMessages[key] ?? const [])
-        ..add(message);
-      dmMessages[key] = list;
-      dmMessages.refresh();
+      dmMessages.putIfAbsent(key, () => []).add(message);
     }
 
+    notifyListeners();
     scrollToBottom(animated: true);
   }
 
@@ -208,19 +226,22 @@ class ChatController extends GetxController {
   // --- Search (Bonus Feature) ---
 
   void toggleSearch() {
-    isSearchOpen.value = !isSearchOpen.value;
-    if (!isSearchOpen.value) {
-      searchQuery.value = '';
+    isSearchOpen = !isSearchOpen;
+    if (!isSearchOpen) {
+      searchQuery = '';
     }
+    notifyListeners();
   }
 
   void updateSearchQuery(String query) {
-    searchQuery.value = query;
+    searchQuery = query;
+    notifyListeners();
   }
 
   void clearSearch() {
-    searchQuery.value = '';
-    isSearchOpen.value = false;
+    searchQuery = '';
+    isSearchOpen = false;
+    notifyListeners();
   }
 
   // --- Scrolling ---

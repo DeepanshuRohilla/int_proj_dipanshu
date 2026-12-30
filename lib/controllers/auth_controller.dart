@@ -81,13 +81,11 @@ class AuthController extends GetxController {
     final normalized = identifier.trim().toLowerCase();
 
     final match = _credentials.firstWhereOrNull(
-      (c) =>
-          c.email.toLowerCase() == normalized ||
-          c.user.name.toLowerCase() == normalized,
+      (c) => c.email.toLowerCase() == normalized,
     );
 
     if (match == null || match.password != password) {
-      errorMessage.value = 'Invalid email/username or password.';
+      errorMessage.value = 'Invalid email or password.';
       return false;
     }
 
